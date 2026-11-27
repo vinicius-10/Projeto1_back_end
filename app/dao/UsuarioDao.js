@@ -11,6 +11,10 @@ class UsuarioDao {
     return Usuario.find(filtro);
   }
 
+  async consultaPorId(id) {
+    return Usuario.findById(id);
+  }
+
   async atualiza(filtro, dados) {
     return Usuario.findOneAndUpdate(filtro, dados, {
       new: true,

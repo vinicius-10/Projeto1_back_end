@@ -16,7 +16,7 @@ class ComentarioController {
     this.postagemDao = postagemDao;
     this.usuarioDao = usuarioDao;
     this.listarPorPostagem = this.listarPorPostagem.bind(this);
-    this.criar = this.criar.bind(this);
+    this.cadastrar = this.cadastrar.bind(this);
     this.editar = this.editar.bind(this);
     this.excluir = this.excluir.bind(this);
   }
@@ -68,7 +68,7 @@ class ComentarioController {
     }
   }
 
-  async criar(req, res) {
+  async cadastrar(req, res) {
     const { id } = req.params;
     const { conteudo, email } = req.body || {};
 

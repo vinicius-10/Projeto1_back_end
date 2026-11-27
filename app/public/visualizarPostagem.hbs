@@ -176,7 +176,7 @@
       }
 
       try {
-        const resposta = await fetch(`/postagens/${encodeURIComponent(postagemId)}`, {
+        const resposta = await fetch(`/postagem/editar/${encodeURIComponent(postagemId)}`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json'
@@ -203,7 +203,7 @@
       }
 
       try {
-        const resposta = await fetch(`/postagens/${encodeURIComponent(postagemId)}`, {
+        const resposta = await fetch(`/postagem/excluir/${encodeURIComponent(postagemId)}`, {
           method: 'DELETE'
         });
         const resultado = await resposta.json();
@@ -229,7 +229,7 @@
 
       try {
         const resposta = await fetch(
-          `/postagens/${encodeURIComponent(postagemId)}/comentarios/${encodeURIComponent(comentarioId)}`,
+          `/postagem/${encodeURIComponent(postagemId)}/comentario/editar/${encodeURIComponent(comentarioId)}`,
           {
             method: 'PATCH',
             headers: {
@@ -259,7 +259,7 @@
 
       try {
         const resposta = await fetch(
-          `/postagens/${encodeURIComponent(postagemId)}/comentarios/${encodeURIComponent(comentarioId)}`,
+          `/postagem/${encodeURIComponent(postagemId)}/comentario/excluir/${encodeURIComponent(comentarioId)}`,
           {
             method: 'DELETE'
           }
@@ -296,7 +296,7 @@
       }
 
       try {
-        const resposta = await fetch(`/postagens/${encodeURIComponent(postagemId)}/comentarios`, {
+        const resposta = await fetch(`/postagem/${encodeURIComponent(postagemId)}/comentario/cadastrar`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -320,7 +320,7 @@
 
     async function carregarPostagem() {
       try {
-        const respostaPostagem = await fetch(`/postagens/${encodeURIComponent(postagemId)}`);
+        const respostaPostagem = await fetch(`/postagem/detalhar/${encodeURIComponent(postagemId)}`);
         const resultadoPostagem = await respostaPostagem.json();
 
         if (!respostaPostagem.ok) {
@@ -328,7 +328,7 @@
         }
 
         const respostaComentarios = await fetch(
-          `/postagens/${encodeURIComponent(postagemId)}/comentarios`
+          `/postagem/${encodeURIComponent(postagemId)}/comentario/listar`
         );
         const resultadoComentarios = await respostaComentarios.json();
 

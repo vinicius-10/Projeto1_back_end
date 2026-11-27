@@ -10,6 +10,7 @@
     <h1>Postagens do microblog</h1>
     <p><a href="/criarPostagem">Criar uma postagem</a></p>
     <p><a href="/cadastroUsuario">Criar usuario</a></p>
+    <p><a href="/login">Entrar</a></p>
     <form id="formBusca">
       <label for="termoBusca">Buscar postagem</label>
       <input id="termoBusca" name="q" type="search">
@@ -59,7 +60,7 @@
         }
 
         const query = parametros.toString();
-        const resposta = await fetch(`/postagens${query ? `?${query}` : ''}`);
+        const resposta = await fetch(`/postagem/listar${query ? `?${query}` : ''}`);
         const resultado = await resposta.json();
 
         if (!resposta.ok) {

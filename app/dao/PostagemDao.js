@@ -31,6 +31,10 @@ class PostagemDao {
   async deleta(filtro) {
     return Postagem.findOneAndDelete(filtro);
   }
+
+  async deletaPorUsuario(usuarioId) {
+    return Postagem.deleteMany({ usuario: usuarioId });
+  }
 }
 
 module.exports = PostagemDao;

@@ -31,6 +31,14 @@ class ComentarioDao {
   async deletaPorPostagem(postagemId) {
     return Comentario.deleteMany({ postagem: postagemId });
   }
+
+  async deletaPorPostagens(postagemIds) {
+    return Comentario.deleteMany({ postagem: { $in: postagemIds } });
+  }
+
+  async deletaPorUsuario(usuarioId) {
+    return Comentario.deleteMany({ usuario: usuarioId });
+  }
 }
 
 module.exports = ComentarioDao;

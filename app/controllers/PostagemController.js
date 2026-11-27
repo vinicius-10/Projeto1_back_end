@@ -19,7 +19,7 @@ class PostagemController {
     this.postagemDao = postagemDao;
     this.usuarioDao = usuarioDao;
     this.comentarioDao = comentarioDao;
-    this.criar = this.criar.bind(this);
+    this.cadastrar = this.cadastrar.bind(this);
     this.listar = this.listar.bind(this);
     this.detalhar = this.detalhar.bind(this);
     this.editar = this.editar.bind(this);
@@ -218,7 +218,7 @@ class PostagemController {
     }
   }
 
-  async criar(req, res) {
+  async cadastrar(req, res) {
     const { titulo, conteudo, email } = req.body || {};
 
     if (!logger.registrarValidacao(
