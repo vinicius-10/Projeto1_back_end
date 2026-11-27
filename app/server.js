@@ -12,22 +12,26 @@ const usuarioController = new UsuarioController();
 
 app.use(express.json());
 
-
+app.set('view engine', 'hbs');
+app.set('views', path.join(__dirname, 'public'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.urlencoded({ extended: false }));
 
 app.get('/cadastroUsuario', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'cadastroUsuario.html'));
+  res.render('cadastroUsuario');
 });
 
+
 app.get('/criarPostagem', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'criarPostagem.html'));
+  res.render('criarPostagem');
 });
 
 app.get(['/visualizarPostagens','/'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'visualizarPostagens.html'));
+  res.render('visualizarPostagens');
 });
 
 app.get('/visualizarPostagem/:id', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'visualizarPostagem.html'));
+  res.render('visualizarPostagem');
 });
 
 app.get('/postagens', postagemController.listar);

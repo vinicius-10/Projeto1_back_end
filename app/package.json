@@ -10,8 +10,9 @@
     "start": "node --watch app.js"
   },
   "dependencies": {
+    "express": "^4.21.0",
+    "hbs": "^4.4.0",
     "mongodb": "^7.6.0",
-    "mongoose": "^9.10.2",
-    "express": "^4.21.0"
+    "mongoose": "^9.10.2"
   }
 }
