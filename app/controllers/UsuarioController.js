@@ -148,7 +148,11 @@ class UsuarioController {
     try {
       const usuario = await this.usuarioDao.consultaPorId(id);
 
-      if (!usuario) {
+      if (!logger.registrarValidacao(
+        Boolean(usuario),
+        'Usuário existente',
+        'Consultar usuário'
+      )) {
         return res.status(404).json({
           mensagem: 'Usuário não encontrado.'
         });
@@ -258,7 +262,11 @@ class UsuarioController {
 
       const usuario = await this.usuarioDao.atualiza({ _id: new ObjectId(id) }, dados);
 
-      if (!usuario) {
+      if (!logger.registrarValidacao(
+        Boolean(usuario),
+        'Usuário existente',
+        'Atualizar usuário'
+      )) {
         return res.status(404).json({
           mensagem: 'Usuário não encontrado.'
         });
@@ -312,7 +320,11 @@ class UsuarioController {
     try {
       const usuario = await this.usuarioDao.deleta({ _id: new ObjectId(id) });
 
-      if (!usuario) {
+      if (!logger.registrarValidacao(
+        Boolean(usuario),
+        'Usuário existente',
+        'Excluir usuário'
+      )) {
         return res.status(404).json({
           mensagem: 'Usuário não encontrado.'
         });

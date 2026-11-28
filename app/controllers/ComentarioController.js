@@ -33,7 +33,11 @@ class ComentarioController {
     try {
       const postagem = await this.postagemDao.consultaPorId(id);
 
-      if (!postagem) {
+      if (!logger.registrarValidacao(
+        Boolean(postagem),
+        'Postagem existente',
+        'Consultar comentários da postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -92,7 +96,11 @@ class ComentarioController {
     try {
       const postagem = await this.postagemDao.consultaPorId(id);
 
-      if (!postagem) {
+      if (!logger.registrarValidacao(
+        Boolean(postagem),
+        'Postagem existente',
+        'Criar comentário'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -153,7 +161,11 @@ class ComentarioController {
         postagem: new ObjectId(id)
       });
 
-      if (!existente) {
+      if (!logger.registrarValidacao(
+        Boolean(existente),
+        'Comentário existente na postagem',
+        'Atualizar comentário'
+      )) {
         return res.status(404).json({
           mensagem: 'Comentário não encontrado nesta postagem.'
         });
@@ -174,7 +186,11 @@ class ComentarioController {
         { conteudo: conteudo.trim() }
       );
 
-      if (!comentario) {
+      if (!logger.registrarValidacao(
+        Boolean(comentario),
+        'Comentário existente na postagem',
+        'Atualizar comentário'
+      )) {
         return res.status(404).json({
           mensagem: 'Comentário não encontrado nesta postagem.'
         });
@@ -216,7 +232,11 @@ class ComentarioController {
         postagem: new ObjectId(id)
       });
 
-      if (!existente) {
+      if (!logger.registrarValidacao(
+        Boolean(existente),
+        'Comentário existente na postagem',
+        'Excluir comentário'
+      )) {
         return res.status(404).json({
           mensagem: 'Comentário não encontrado nesta postagem.'
         });
@@ -237,7 +257,11 @@ class ComentarioController {
         postagem: new ObjectId(id)
       });
 
-      if (!comentario) {
+      if (!logger.registrarValidacao(
+        Boolean(comentario),
+        'Comentário existente na postagem',
+        'Excluir comentário'
+      )) {
         return res.status(404).json({
           mensagem: 'Comentário não encontrado nesta postagem.'
         });

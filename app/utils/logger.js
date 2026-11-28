@@ -3,30 +3,34 @@ const path = require('node:path');
 
 const logDirectory = path.join(__dirname, '../logs');
 
-function garantirArquivoLog(nomeArquivo) {
-  fs.mkdirSync(logDirectory, { recursive: true });
+// Data e horário locais, ex.: "27/11/2026 21:09:43".
+function dataHoraAtual() {
+  const agora = new Date();
+  return agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
+}
 
-  const caminhoArquivo = path.join(logDirectory, nomeArquivo);
-  const descritor = fs.openSync(caminhoArquivo, 'a');
-  fs.closeSync(descritor);
-
-  return caminhoArquivo;
+// Uma falha ao gravar o log não pode derrubar a requisição: avisa no console.
+function gravarLog(nomeArquivo, linha) {
+  try {
+    fs.mkdirSync(logDirectory, { recursive: true });
+    fs.appendFileSync(path.join(logDirectory, nomeArquivo), linha);
+  } catch (erro) {
+    console.error(`Não foi possível gravar em ${nomeArquivo}:`, erro.message);
+  }
 }
 
 function registrarErro(erro, operacao) {
   const tipo = erro instanceof Error ? erro.name : typeof erro;
   const mensagem = erro instanceof Error ? erro.message : String(erro);
-  const data = new Date().toISOString();
 
-  const log = data + ' - ' + tipo + ' - ' + mensagem + ' - Operação: ' + operacao + '\n';
-  fs.appendFileSync(garantirArquivoLog('errors.log'), log);
+  const log = dataHoraAtual() + ' - ' + tipo + ' - ' + mensagem + ' - Operação: ' + operacao + '\n';
+  gravarLog('errors.log', log);
 }
 
 function registrarValidacao(passou, validacao, operacao) {
   const resultado = passou ? 'APROVADA' : 'REPROVADA';
-  const data = new Date().toISOString();
   const log =
-    data +
+    dataHoraAtual() +
     ' - Validação ' +
     resultado +
     ' - ' +
@@ -35,7 +39,7 @@ function registrarValidacao(passou, validacao, operacao) {
     operacao +
     '\n';
 
-  fs.appendFileSync(garantirArquivoLog('validations.log'), log);
+  gravarLog('validations.log', log);
   return passou;
 }
 

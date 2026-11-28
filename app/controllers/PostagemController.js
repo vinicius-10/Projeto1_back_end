@@ -94,7 +94,11 @@ class PostagemController {
     try {
       const postagem = await this.postagemDao.consultaPorId(id);
 
-      if (!postagem) {
+      if (!logger.registrarValidacao(
+        Boolean(postagem),
+        'Postagem existente',
+        'Consultar postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -147,7 +151,11 @@ class PostagemController {
     try {
       const existente = await this.postagemDao.consultaPorId(id);
 
-      if (!existente) {
+      if (!logger.registrarValidacao(
+        Boolean(existente),
+        'Postagem existente',
+        'Atualizar postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -168,7 +176,11 @@ class PostagemController {
         { titulo: titulo.trim(), conteudo: conteudo.trim() }
       );
 
-      if (!postagem) {
+      if (!logger.registrarValidacao(
+        Boolean(postagem),
+        'Postagem existente',
+        'Atualizar postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -207,7 +219,11 @@ class PostagemController {
     try {
       const existente = await this.postagemDao.consultaPorId(id);
 
-      if (!existente) {
+      if (!logger.registrarValidacao(
+        Boolean(existente),
+        'Postagem existente',
+        'Excluir postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
@@ -225,7 +241,11 @@ class PostagemController {
 
       const postagem = await this.postagemDao.deleta({ _id: new ObjectId(id) });
 
-      if (!postagem) {
+      if (!logger.registrarValidacao(
+        Boolean(postagem),
+        'Postagem existente',
+        'Excluir postagem'
+      )) {
         return res.status(404).json({
           mensagem: 'Postagem não encontrada.'
         });
