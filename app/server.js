@@ -6,6 +6,7 @@ const authRoutes = require('./routes/authRoutes');
 const usuarioRoutes = require('./routes/usuarioRoutes');
 const postagemRoutes = require('./routes/postagemRoutes');
 const comentarioRoutes = require('./routes/comentarioRoutes');
+const { naoEncontradoApi, naoEncontradoPagina } = require('./middlewares/erros');
 
 const app = express();
 
@@ -31,5 +32,9 @@ app.use('/usuario', authRoutes);
 app.use('/usuario', usuarioRoutes);
 app.use('/postagem', postagemRoutes);
 app.use('/postagem/:id/comentario', comentarioRoutes);
+
+// Nenhuma rota acima respondeu: 404.
+app.use(['/usuario', '/postagem'], naoEncontradoApi);
+app.use(naoEncontradoPagina);
 
 module.exports = app;
