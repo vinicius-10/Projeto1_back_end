@@ -8,9 +8,12 @@
 <body>
   <main>
     <h1>Postagens do microblog</h1>
-    <p><a href="/criarPostagem">Criar uma postagem</a></p>
-    <p><a href="/cadastroUsuario">Criar usuario</a></p>
-    <p id="areaUsuario"><a href="/login">Entrar</a></p>
+    {{#if usuario}}
+      <p>Olá, {{usuario.nome}} <button id="sair" type="button">Sair</button></p>
+      <p><a href="/criarPostagem">Criar uma postagem</a></p>
+    {{else}}
+      <p><a href="/login">Entrar</a> · <a href="/cadastroUsuario">Criar conta</a></p>
+    {{/if}}
     <form id="formBusca">
       <label for="termoBusca">Buscar postagem</label>
       <input id="termoBusca" name="q" type="search">
@@ -95,32 +98,15 @@
       carregarPostagens();
     });
 
-    async function carregarSessao() {
-      const areaUsuario = document.getElementById('areaUsuario');
-
-      try {
-        const resposta = await fetch('/usuario/sessao');
-
-        if (!resposta.ok) {
-          return;
-        }
-
-        const resultado = await resposta.json();
-        const botaoSair = document.createElement('button');
-        botaoSair.type = 'button';
-        botaoSair.textContent = 'Sair';
-        botaoSair.addEventListener('click', async () => {
-          await fetch('/usuario/logout', { method: 'POST' });
-          window.location.reload();
-        });
-
-        areaUsuario.replaceChildren(`Olá, ${resultado.usuario.nome} `, botaoSair);
-      } catch (erro) {
-        // Sem sessão: mantém o link "Entrar".
-      }
+    // O botão só existe quando o servidor renderizou a página com um usuário logado.
+    const botaoSair = document.getElementById('sair');
+    if (botaoSair) {
+      botaoSair.addEventListener('click', async () => {
+        await fetch('/usuario/logout', { method: 'POST' });
+        window.location.reload();
+      });
     }
 
-    carregarSessao();
     carregarPostagens();
   </script>
 </body>

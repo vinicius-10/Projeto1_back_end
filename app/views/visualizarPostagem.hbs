@@ -6,7 +6,7 @@
   <title>Detalhes da postagem</title>
 </head>
 <body>
-  <main>
+  <main id="pagina" data-postagem-id="{{postagemId}}" data-usuario-id="{{usuario.id}}">
     <p><a href="/visualizarPostagens">Voltar para postagens</a></p>
     <p id="mensagem" role="status" aria-live="polite">Carregando postagem...</p>
     <article id="postagem">
@@ -29,14 +29,17 @@
     </section>
     <section aria-labelledby="tituloNovoComentario">
       <h2 id="tituloNovoComentario">Adicionar comentário</h2>
-      <p id="avisoLogin"><a href="/login">Entre</a> para comentar.</p>
-      <form id="formComentario" hidden>
-        <div>
-          <label for="conteudoComentario">Comentário</label>
-          <textarea id="conteudoComentario" name="conteudo" required></textarea>
-        </div>
-        <button type="submit">Enviar comentário</button>
-      </form>
+      {{#if usuario}}
+        <form id="formComentario">
+          <div>
+            <label for="conteudoComentario">Comentário de {{usuario.nome}}</label>
+            <textarea id="conteudoComentario" name="conteudo" required></textarea>
+          </div>
+          <button type="submit">Enviar comentário</button>
+        </form>
+      {{else}}
+        <p><a href="/login">Entre</a> para comentar.</p>
+      {{/if}}
       <p id="mensagemComentario" role="status" aria-live="polite"></p>
     </section>
   </main>
@@ -54,27 +57,13 @@
     const botaoCancelarEdicaoPostagem = document.getElementById('cancelarEdicaoPostagem');
     const formComentario = document.getElementById('formComentario');
     const mensagemComentario = document.getElementById('mensagemComentario');
-    const postagemId = window.location.pathname.split('/').pop();
-    let usuarioLogado = null;
+    // Dados enviados pelo servidor no res.render (atributos data-* do <main>).
+    const pagina = document.getElementById('pagina');
+    const postagemId = pagina.dataset.postagemId;
+    const usuarioLogadoId = pagina.dataset.usuarioId; // vazio se não estiver logado
 
     function ehAutor(usuario) {
-      return Boolean(usuarioLogado && usuario && usuario.id === usuarioLogado.id);
-    }
-
-    async function carregarSessao() {
-      try {
-        const resposta = await fetch('/usuario/sessao');
-
-        if (resposta.ok) {
-          const resultado = await resposta.json();
-          usuarioLogado = resultado.usuario;
-        }
-      } catch (erro) {
-        usuarioLogado = null;
-      }
-
-      formComentario.hidden = !usuarioLogado;
-      document.getElementById('avisoLogin').hidden = Boolean(usuarioLogado);
+      return Boolean(usuarioLogadoId && usuario && usuario.id === usuarioLogadoId);
     }
 
     function adicionarTexto(elemento, destino, texto) {
@@ -304,7 +293,8 @@
       }
     }
 
-    formComentario.addEventListener('submit', async (event) => {
+    // O formulário só existe quando o servidor renderizou a página com um usuário logado.
+    formComentario?.addEventListener('submit', async (event) => {
       event.preventDefault();
       mensagemComentario.textContent = '';
 
@@ -364,7 +354,7 @@
       }
     }
 
-    carregarSessao().then(carregarPostagem);
+    carregarPostagem();
   </script>
 </body>
 </html>

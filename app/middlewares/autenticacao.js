@@ -28,4 +28,17 @@ function verificarAutenticacaoPagina(req, res, next) {
   return next();
 }
 
-module.exports = { verificarAutenticacao, verificarAutenticacaoPagina };
+// Para login e cadastro: quem já está logado vai direto para as postagens.
+function redirecionarSeAutenticado(req, res, next) {
+  if (req.session.usuario) {
+    return res.redirect('/visualizarPostagens');
+  }
+
+  return next();
+}
+
+module.exports = {
+  verificarAutenticacao,
+  verificarAutenticacaoPagina,
+  redirecionarSeAutenticado
+};

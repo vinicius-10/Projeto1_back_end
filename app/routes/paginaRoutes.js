@@ -1,26 +1,17 @@
 const express = require('express');
-const { verificarAutenticacaoPagina } = require('../middlewares/autenticacao');
+const PaginaController = require('../controllers/PaginaController');
+const {
+  verificarAutenticacaoPagina,
+  redirecionarSeAutenticado
+} = require('../middlewares/autenticacao');
 
 const router = express.Router();
+const paginaController = new PaginaController();
 
-router.get('/cadastroUsuario', (req, res) => {
-  res.render('cadastroUsuario');
-});
-
-router.get('/login', (req, res) => {
-  res.render('login');
-});
-
-router.get('/criarPostagem', verificarAutenticacaoPagina, (req, res) => {
-  res.render('criarPostagem');
-});
-
-router.get(['/visualizarPostagens', '/'], (req, res) => {
-  res.render('visualizarPostagens');
-});
-
-router.get('/visualizarPostagem/:id', (req, res) => {
-  res.render('visualizarPostagem');
-});
+router.get('/cadastroUsuario', redirecionarSeAutenticado, paginaController.cadastroUsuario);
+router.get('/login', redirecionarSeAutenticado, paginaController.login);
+router.get('/criarPostagem', verificarAutenticacaoPagina, paginaController.criarPostagem);
+router.get(['/visualizarPostagens', '/'], paginaController.visualizarPostagens);
+router.get('/visualizarPostagem/:id', paginaController.visualizarPostagem);
 
 module.exports = router;
