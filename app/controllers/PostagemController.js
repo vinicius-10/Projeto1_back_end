@@ -1,6 +1,7 @@
+const { ObjectId } = require('mongodb');
+const { idValido } = require('../utils/validacao');
 const PostagemDao = require('../dao/PostagemDao');
 const ComentarioDao = require('../dao/ComentarioDao');
-const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
 function escaparRegex(texto) {
@@ -32,7 +33,7 @@ class PostagemController {
     this.cadastrar = this.cadastrar.bind(this);
     this.listar = this.listar.bind(this);
     this.detalhar = this.detalhar.bind(this);
-    this.editar = this.editar.bind(this);
+    this.atualizar = this.atualizar.bind(this);
     this.excluir = this.excluir.bind(this);
   }
 
@@ -81,7 +82,7 @@ class PostagemController {
     const { id } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID da postagem válido',
       'Consultar postagem'
     )) {
@@ -116,14 +117,14 @@ class PostagemController {
     }
   }
 
-  async editar(req, res) {
+  async atualizar(req, res) {
     const { id } = req.params;
     const { titulo, conteudo } = req.body || {};
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID da postagem válido',
-      'Editar postagem'
+      'Atualizar postagem'
     )) {
       return res.status(400).json({
         mensagem: 'Informe um ID de postagem válido.'
@@ -136,7 +137,7 @@ class PostagemController {
         typeof conteudo === 'string' &&
         Boolean(conteudo.trim()),
       'Título e conteúdo da postagem informados',
-      'Editar postagem'
+      'Atualizar postagem'
     )) {
       return res.status(400).json({
         mensagem: 'Informe o título e o conteúdo da postagem.'
@@ -155,7 +156,7 @@ class PostagemController {
       if (!logger.registrarValidacao(
         ehAutor(existente, req),
         'Usuário autenticado é o autor da postagem',
-        'Editar postagem'
+        'Atualizar postagem'
       )) {
         return res.status(403).json({
           mensagem: 'Você só pode editar suas próprias postagens.'
@@ -163,7 +164,7 @@ class PostagemController {
       }
 
       const postagem = await this.postagemDao.atualiza(
-        { _id: id },
+        { _id: new ObjectId(id) },
         { titulo: titulo.trim(), conteudo: conteudo.trim() }
       );
 
@@ -182,18 +183,7 @@ class PostagemController {
         }
       });
     } catch (err) {
-      logger.registrarErro(err, 'Editar postagem');
-
-      if (err.name === 'ValidationError' || err.name === 'CastError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados da postagem pelo Mongoose',
-          'Editar postagem'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados da postagem são inválidos.'
-        });
-      }
+      logger.registrarErro(err, 'Atualizar postagem');
 
       return res.status(500).json({
         mensagem: 'Erro ao editar postagem.'
@@ -205,7 +195,7 @@ class PostagemController {
     const { id } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID da postagem válido',
       'Excluir postagem'
     )) {
@@ -233,7 +223,7 @@ class PostagemController {
         });
       }
 
-      const postagem = await this.postagemDao.deleta({ _id: id });
+      const postagem = await this.postagemDao.deleta({ _id: new ObjectId(id) });
 
       if (!postagem) {
         return res.status(404).json({
@@ -275,7 +265,7 @@ class PostagemController {
       const postagem = await this.postagemDao.insere({
         titulo: titulo.trim(),
         conteudo: conteudo.trim(),
-        usuario: req.session.usuario.id
+        usuario: new ObjectId(req.session.usuario.id)
       });
 
       return res.status(201).json({
@@ -288,17 +278,6 @@ class PostagemController {
         }
       });
     } catch (err) {
-      if (err.name === 'ValidationError' || err.name === 'CastError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados da postagem pelo Mongoose',
-          'Criar postagem'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados da postagem são inválidos.'
-        });
-      }
-
       logger.registrarErro(err, 'Criar postagem');
       return res.status(500).json({
         mensagem: 'Erro ao criar postagem.'

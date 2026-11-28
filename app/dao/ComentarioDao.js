@@ -1,43 +1,65 @@
+const { obterBanco } = require('../config/db');
 const Comentario = require('../models/Comentario');
+const Usuario = require('../models/Usuario');
 
 class ComentarioDao {
-  constructor(parameter) {
+  colecao() {
+    return obterBanco().collection(Comentario.colecao);
   }
+
   async insere(dados) {
-    return Comentario.create(dados);
+    const comentario = new Comentario(dados);
+    const resultado = await this.colecao().insertOne(comentario);
+    comentario._id = resultado.insertedId;
+    return comentario;
   }
 
   async consulta(filtro = {}) {
-    return Comentario.find(filtro);
+    return this.colecao().find(filtro).toArray();
   }
 
+  // Junta os dados do autor (sem a senha) em "usuario".
   async consultaComAutor(filtro = {}) {
-    return Comentario.find(filtro)
-      .populate('usuario', 'nome email')
-      .sort({ createdAt: 1 });
+    return this.colecao()
+      .aggregate([
+        { $match: filtro },
+        { $sort: { createdAt: 1 } },
+        {
+          $lookup: {
+            from: Usuario.colecao,
+            localField: 'usuario',
+            foreignField: '_id',
+            as: 'usuario'
+          }
+        },
+        { $unwind: { path: '$usuario', preserveNullAndEmptyArrays: true } },
+        { $project: { 'usuario.senha': 0 } }
+      ])
+      .toArray();
   }
 
   async atualiza(filtro, dados) {
-    return Comentario.findOneAndUpdate(filtro, dados, {
-      new: true,
-      runValidators: true
-    });
+    return this.colecao().findOneAndUpdate(
+      filtro,
+      { $set: { ...dados, updatedAt: new Date() } },
+      { returnDocument: 'after' }
+    );
   }
 
   async deleta(filtro) {
-    return Comentario.findOneAndDelete(filtro);
+    return this.colecao().findOneAndDelete(filtro);
   }
 
   async deletaPorPostagem(postagemId) {
-    return Comentario.deleteMany({ postagem: postagemId });
+    return this.colecao().deleteMany({ postagem: postagemId });
   }
 
   async deletaPorPostagens(postagemIds) {
-    return Comentario.deleteMany({ postagem: { $in: postagemIds } });
+    return this.colecao().deleteMany({ postagem: { $in: postagemIds } });
   }
 
   async deletaPorUsuario(usuarioId) {
-    return Comentario.deleteMany({ usuario: usuarioId });
+    return this.colecao().deleteMany({ usuario: usuarioId });
   }
 }
 

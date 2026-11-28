@@ -1,4 +1,5 @@
-const mongoose = require('mongoose');
+const { ObjectId } = require('mongodb');
+const { idValido } = require('../utils/validacao');
 const ComentarioDao = require('../dao/ComentarioDao');
 const PostagemDao = require('../dao/PostagemDao');
 const logger = require('../utils/logger');
@@ -12,7 +13,7 @@ class ComentarioController {
     this.postagemDao = postagemDao;
     this.listarPorPostagem = this.listarPorPostagem.bind(this);
     this.cadastrar = this.cadastrar.bind(this);
-    this.editar = this.editar.bind(this);
+    this.atualizar = this.atualizar.bind(this);
     this.excluir = this.excluir.bind(this);
   }
 
@@ -20,7 +21,7 @@ class ComentarioController {
     const { id } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID da postagem válido',
       'Consultar comentários da postagem'
     )) {
@@ -69,7 +70,7 @@ class ComentarioController {
     const { conteudo } = req.body || {};
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID da postagem válido',
       'Criar comentário'
     )) {
@@ -101,7 +102,7 @@ class ComentarioController {
       const comentario = await this.comentarioDao.insere({
         conteudo: conteudo.trim(),
         postagem: postagem._id,
-        usuario: req.session.usuario.id
+        usuario: new ObjectId(req.session.usuario.id)
       });
 
       return res.status(201).json({
@@ -116,31 +117,20 @@ class ComentarioController {
     } catch (err) {
       logger.registrarErro(err, 'Criar comentário');
 
-      if (err.name === 'ValidationError' || err.name === 'CastError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados do comentário pelo Mongoose',
-          'Criar comentário'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados do comentário são inválidos.'
-        });
-      }
-
       return res.status(500).json({
         mensagem: 'Erro ao criar comentário.'
       });
     }
   }
 
-  async editar(req, res) {
+  async atualizar(req, res) {
     const { id, comentarioId } = req.params;
     const { conteudo } = req.body || {};
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id) && mongoose.isValidObjectId(comentarioId),
+      idValido(id) && idValido(comentarioId),
       'IDs da postagem e do comentário válidos',
-      'Editar comentário'
+      'Atualizar comentário'
     )) {
       return res.status(400).json({
         mensagem: 'Informe IDs válidos para a postagem e o comentário.'
@@ -150,7 +140,7 @@ class ComentarioController {
     if (!logger.registrarValidacao(
       typeof conteudo === 'string' && Boolean(conteudo.trim()),
       'Conteúdo do comentário informado',
-      'Editar comentário'
+      'Atualizar comentário'
     )) {
       return res.status(400).json({
         mensagem: 'Informe o comentário atualizado.'
@@ -159,8 +149,8 @@ class ComentarioController {
 
     try {
       const [existente] = await this.comentarioDao.consulta({
-        _id: comentarioId,
-        postagem: id
+        _id: new ObjectId(comentarioId),
+        postagem: new ObjectId(id)
       });
 
       if (!existente) {
@@ -172,7 +162,7 @@ class ComentarioController {
       if (!logger.registrarValidacao(
         String(existente.usuario) === req.session.usuario.id,
         'Usuário autenticado é o autor do comentário',
-        'Editar comentário'
+        'Atualizar comentário'
       )) {
         return res.status(403).json({
           mensagem: 'Você só pode editar seus próprios comentários.'
@@ -180,7 +170,7 @@ class ComentarioController {
       }
 
       const comentario = await this.comentarioDao.atualiza(
-        { _id: comentarioId, postagem: id },
+        { _id: new ObjectId(comentarioId), postagem: new ObjectId(id) },
         { conteudo: conteudo.trim() }
       );
 
@@ -199,18 +189,7 @@ class ComentarioController {
         }
       });
     } catch (err) {
-      logger.registrarErro(err, 'Editar comentário');
-
-      if (err.name === 'ValidationError' || err.name === 'CastError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados do comentário pelo Mongoose',
-          'Editar comentário'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados do comentário são inválidos.'
-        });
-      }
+      logger.registrarErro(err, 'Atualizar comentário');
 
       return res.status(500).json({
         mensagem: 'Erro ao editar comentário.'
@@ -222,7 +201,7 @@ class ComentarioController {
     const { id, comentarioId } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id) && mongoose.isValidObjectId(comentarioId),
+      idValido(id) && idValido(comentarioId),
       'IDs da postagem e do comentário válidos',
       'Excluir comentário'
     )) {
@@ -233,8 +212,8 @@ class ComentarioController {
 
     try {
       const [existente] = await this.comentarioDao.consulta({
-        _id: comentarioId,
-        postagem: id
+        _id: new ObjectId(comentarioId),
+        postagem: new ObjectId(id)
       });
 
       if (!existente) {
@@ -254,8 +233,8 @@ class ComentarioController {
       }
 
       const comentario = await this.comentarioDao.deleta({
-        _id: comentarioId,
-        postagem: id
+        _id: new ObjectId(comentarioId),
+        postagem: new ObjectId(id)
       });
 
       if (!comentario) {
@@ -269,12 +248,6 @@ class ComentarioController {
       });
     } catch (err) {
       logger.registrarErro(err, 'Excluir comentário');
-
-      if (err.name === 'CastError') {
-        return res.status(400).json({
-          mensagem: 'Os dados do comentário são inválidos.'
-        });
-      }
 
       return res.status(500).json({
         mensagem: 'Erro ao excluir comentário.'

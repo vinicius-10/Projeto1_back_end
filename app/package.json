@@ -13,7 +13,6 @@
     "express": "^4.21.0",
     "express-session": "^1.19.0",
     "hbs": "^4.4.0",
-    "mongodb": "^7.6.0",
-    "mongoose": "^9.10.2"
+    "mongodb": "^7.6.0"
   }
 }

@@ -1,22 +1,14 @@
-const mongoose = require('mongoose');
+class Comentario {
+  static colecao = 'comentarios';
 
-const comentarioSchema = new mongoose.Schema({
-  conteudo: {
-    type: String,
-    required: true
-  },
-  usuario: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Usuario',
-    required: true
-  },
-  postagem: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Postagem',
-    required: true
+  // usuario e postagem são ObjectIds.
+  constructor({ conteudo, usuario, postagem }) {
+    this.conteudo = conteudo;
+    this.usuario = usuario;
+    this.postagem = postagem;
+    this.createdAt = new Date();
+    this.updatedAt = this.createdAt;
   }
-}, {
-  timestamps: true
-});
+}
 
-module.exports = mongoose.model('Comentario', comentarioSchema);
+module.exports = Comentario;

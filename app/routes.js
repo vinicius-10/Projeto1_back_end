@@ -37,8 +37,8 @@ router.get('/visualizarPostagem/:id', (req, res) => {
 router.post('/usuario/cadastrar', usuarioController.cadastrar);
 router.get('/usuario/listar', usuarioController.listar);
 router.get('/usuario/detalhar/:id', usuarioController.detalhar);
-router.patch('/usuario/editar/:id', verificarAutenticacao, usuarioController.editar);
-router.delete('/usuario/excluir/:id', verificarAutenticacao, usuarioController.excluir);
+router.post('/usuario/atualizar/:id', verificarAutenticacao, usuarioController.atualizar);
+router.post('/usuario/excluir/:id', verificarAutenticacao, usuarioController.excluir);
 router.post('/usuario/login', usuarioController.login);
 router.post('/usuario/logout', usuarioController.logout);
 router.get('/usuario/sessao', usuarioController.sessao);
@@ -47,8 +47,8 @@ router.get('/usuario/sessao', usuarioController.sessao);
 router.post('/postagem/cadastrar', verificarAutenticacao, postagemController.cadastrar);
 router.get('/postagem/listar', postagemController.listar);
 router.get('/postagem/detalhar/:id', postagemController.detalhar);
-router.patch('/postagem/editar/:id', verificarAutenticacao, postagemController.editar);
-router.delete('/postagem/excluir/:id', verificarAutenticacao, postagemController.excluir);
+router.post('/postagem/atualizar/:id', verificarAutenticacao, postagemController.atualizar);
+router.post('/postagem/excluir/:id', verificarAutenticacao, postagemController.excluir);
 
 // Comentário (sempre dentro de uma postagem; :id é o ID da postagem)
 router.post(
@@ -57,12 +57,12 @@ router.post(
   comentarioController.cadastrar
 );
 router.get('/postagem/:id/comentario/listar', comentarioController.listarPorPostagem);
-router.patch(
-  '/postagem/:id/comentario/editar/:comentarioId',
+router.post(
+  '/postagem/:id/comentario/atualizar/:comentarioId',
   verificarAutenticacao,
-  comentarioController.editar
+  comentarioController.atualizar
 );
-router.delete(
+router.post(
   '/postagem/:id/comentario/excluir/:comentarioId',
   verificarAutenticacao,
   comentarioController.excluir

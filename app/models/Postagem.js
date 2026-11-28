@@ -1,22 +1,14 @@
-const mongoose = require('mongoose');
+class Postagem {
+  static colecao = 'postagens';
 
-const postagemSchema = new mongoose.Schema({
-  titulo: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  conteudo: {
-    type: String,
-    required: true
-  },
-  usuario: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Usuario',
-    required: true
+  // usuario é o ObjectId do autor.
+  constructor({ titulo, conteudo, usuario }) {
+    this.titulo = titulo;
+    this.conteudo = conteudo;
+    this.usuario = usuario;
+    this.createdAt = new Date();
+    this.updatedAt = this.createdAt;
   }
-}, {
-  timestamps: true
-});
+}
 
-module.exports = mongoose.model('Postagem', postagemSchema);
+module.exports = Postagem;

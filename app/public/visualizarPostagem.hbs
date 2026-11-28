@@ -202,8 +202,8 @@
       }
 
       try {
-        const resposta = await fetch(`/postagem/editar/${encodeURIComponent(postagemId)}`, {
-          method: 'PATCH',
+        const resposta = await fetch(`/postagem/atualizar/${encodeURIComponent(postagemId)}`, {
+          method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
@@ -230,7 +230,7 @@
 
       try {
         const resposta = await fetch(`/postagem/excluir/${encodeURIComponent(postagemId)}`, {
-          method: 'DELETE'
+          method: 'POST'
         });
         const resultado = await resposta.json();
 
@@ -255,9 +255,9 @@
 
       try {
         const resposta = await fetch(
-          `/postagem/${encodeURIComponent(postagemId)}/comentario/editar/${encodeURIComponent(comentarioId)}`,
+          `/postagem/${encodeURIComponent(postagemId)}/comentario/atualizar/${encodeURIComponent(comentarioId)}`,
           {
-            method: 'PATCH',
+            method: 'POST',
             headers: {
               'Content-Type': 'application/json'
             },
@@ -287,7 +287,7 @@
         const resposta = await fetch(
           `/postagem/${encodeURIComponent(postagemId)}/comentario/excluir/${encodeURIComponent(comentarioId)}`,
           {
-            method: 'DELETE'
+            method: 'POST'
           }
         );
         const resultado = await resposta.json();

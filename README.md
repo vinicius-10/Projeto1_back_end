@@ -8,7 +8,7 @@ Back-end de uma aplicação de microblog desenvolvida para a disciplina de **Pro
 
 ## Descrição
 
-A aplicação oferece uma API HTTP e páginas HTML simples para cadastrar usuários, criar e buscar postagens, visualizar detalhes e gerenciar comentários vinculados às publicações. Os dados são armazenados no MongoDB usando Mongoose.
+A aplicação oferece uma API HTTP e páginas HTML simples para cadastrar usuários, criar e buscar postagens, visualizar detalhes e gerenciar comentários vinculados às publicações. Os dados são armazenados no MongoDB usando o MongoDB Driver oficial (`mongodb`).
 
 ## Entidades e classes implementadas
 
@@ -34,11 +34,11 @@ Os schemas estão em `app/models/`; o acesso ao banco é organizado pelos DAOs e
 
 ## Tecnologias
 
-- Node.js 20.19 ou superior (necessário para as versões instaladas do MongoDB Driver e do Mongoose).
+- Node.js 20.19 ou superior (necessário para a versão instalada do MongoDB Driver).
 - npm 9 ou superior (compatível com o lockfile versão 3; versões atuais do Node.js incluem npm).
 - Express.
 - MongoDB Atlas.
-- Mongoose.
+- MongoDB Driver (`mongodb`).
 - Docker Desktop com Docker Compose v2 (opcional, para execução containerizada).
 
 ## Requisitos para executar

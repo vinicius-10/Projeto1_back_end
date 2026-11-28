@@ -1,4 +1,5 @@
-const mongoose = require('mongoose');
+const { ObjectId } = require('mongodb');
+const { idValido } = require('../utils/validacao');
 const UsuarioDao = require('../dao/UsuarioDao');
 const PostagemDao = require('../dao/PostagemDao');
 const ComentarioDao = require('../dao/ComentarioDao');
@@ -29,7 +30,7 @@ class UsuarioController {
     this.cadastrar = this.cadastrar.bind(this);
     this.listar = this.listar.bind(this);
     this.detalhar = this.detalhar.bind(this);
-    this.editar = this.editar.bind(this);
+    this.atualizar = this.atualizar.bind(this);
     this.excluir = this.excluir.bind(this);
     this.login = this.login.bind(this);
     this.logout = this.logout.bind(this);
@@ -88,8 +89,8 @@ class UsuarioController {
 
     try {
       const usuario = await this.usuarioDao.insere({
-        nome,
-        email,
+        nome: nome.trim(),
+        email: email.trim().toLowerCase(),
         senha: await gerarHash(senha)
       });
 
@@ -107,17 +108,6 @@ class UsuarioController {
       if (err.code === 11000) {
         return res.status(409).json({
           mensagem: 'Já existe um usuário cadastrado com este email.'
-        });
-      }
-
-      if (err.name === 'ValidationError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados do usuário pelo Mongoose',
-          'Cadastrar usuário'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados do usuário são inválidos.'
         });
       }
 
@@ -146,7 +136,7 @@ class UsuarioController {
     const { id } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID do usuário válido',
       'Consultar usuário'
     )) {
@@ -175,15 +165,15 @@ class UsuarioController {
     }
   }
 
-  async editar(req, res) {
+  async atualizar(req, res) {
     const { id } = req.params;
     const { nome, email, senha, confirmarSenha } = req.body || {};
     const dados = {};
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID do usuário válido',
-      'Editar usuário'
+      'Atualizar usuário'
     )) {
       return res.status(400).json({
         mensagem: 'Informe um ID de usuário válido.'
@@ -193,7 +183,7 @@ class UsuarioController {
     if (!logger.registrarValidacao(
       id === req.session.usuario.id,
       'Usuário autenticado edita a própria conta',
-      'Editar usuário'
+      'Atualizar usuário'
     )) {
       return res.status(403).json({
         mensagem: 'Você só pode editar a sua própria conta.'
@@ -203,7 +193,7 @@ class UsuarioController {
     if (!logger.registrarValidacao(
       nome !== undefined || email !== undefined || senha !== undefined,
       'Ao menos um campo (nome, email ou senha) informado',
-      'Editar usuário'
+      'Atualizar usuário'
     )) {
       return res.status(400).json({
         mensagem: 'Informe ao menos um campo para atualizar: nome, email ou senha.'
@@ -214,7 +204,7 @@ class UsuarioController {
       if (!logger.registrarValidacao(
         typeof nome === 'string' && Boolean(nome.trim()),
         'Nome do usuário não vazio',
-        'Editar usuário'
+        'Atualizar usuário'
       )) {
         return res.status(400).json({
           mensagem: 'O nome não pode ficar vazio.'
@@ -228,7 +218,7 @@ class UsuarioController {
       if (!logger.registrarValidacao(
         typeof email === 'string' && EMAIL_PATTERN.test(email.trim()),
         'Formato do email válido',
-        'Editar usuário'
+        'Atualizar usuário'
       )) {
         return res.status(400).json({
           mensagem: 'Informe um email válido.'
@@ -242,7 +232,7 @@ class UsuarioController {
       if (!logger.registrarValidacao(
         typeof senha === 'string' && senha.length >= 6,
         'Senha com pelo menos 6 caracteres',
-        'Editar usuário'
+        'Atualizar usuário'
       )) {
         return res.status(400).json({
           mensagem: 'A senha deve ter pelo menos 6 caracteres.'
@@ -252,7 +242,7 @@ class UsuarioController {
       if (!logger.registrarValidacao(
         senha === confirmarSenha,
         'Senha e confirmação coincidem',
-        'Editar usuário'
+        'Atualizar usuário'
       )) {
         return res.status(400).json({
           mensagem: 'A senha e a confirmação não coincidem.'
@@ -266,7 +256,7 @@ class UsuarioController {
         dados.senha = await gerarHash(senha);
       }
 
-      const usuario = await this.usuarioDao.atualiza({ _id: id }, dados);
+      const usuario = await this.usuarioDao.atualiza({ _id: new ObjectId(id) }, dados);
 
       if (!usuario) {
         return res.status(404).json({
@@ -282,22 +272,11 @@ class UsuarioController {
         usuario: formatarUsuario(usuario)
       });
     } catch (err) {
-      logger.registrarErro(err, 'Editar usuário');
+      logger.registrarErro(err, 'Atualizar usuário');
 
       if (err.code === 11000) {
         return res.status(409).json({
           mensagem: 'Já existe um usuário cadastrado com este email.'
-        });
-      }
-
-      if (err.name === 'ValidationError' || err.name === 'CastError') {
-        logger.registrarValidacao(
-          false,
-          'Validação dos dados do usuário pelo Mongoose',
-          'Editar usuário'
-        );
-        return res.status(400).json({
-          mensagem: 'Os dados do usuário são inválidos.'
         });
       }
 
@@ -311,7 +290,7 @@ class UsuarioController {
     const { id } = req.params;
 
     if (!logger.registrarValidacao(
-      mongoose.isValidObjectId(id),
+      idValido(id),
       'ID do usuário válido',
       'Excluir usuário'
     )) {
@@ -331,7 +310,7 @@ class UsuarioController {
     }
 
     try {
-      const usuario = await this.usuarioDao.deleta({ _id: id });
+      const usuario = await this.usuarioDao.deleta({ _id: new ObjectId(id) });
 
       if (!usuario) {
         return res.status(404).json({

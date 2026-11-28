@@ -1,39 +1,65 @@
+const { ObjectId } = require('mongodb');
+const { obterBanco } = require('../config/db');
 const Postagem = require('../models/Postagem');
+const Usuario = require('../models/Usuario');
+
+// Junta os dados do autor (sem a senha) em "usuario".
+const JUNTAR_AUTOR = [
+  {
+    $lookup: {
+      from: Usuario.colecao,
+      localField: 'usuario',
+      foreignField: '_id',
+      as: 'usuario'
+    }
+  },
+  { $unwind: { path: '$usuario', preserveNullAndEmptyArrays: true } },
+  { $project: { 'usuario.senha': 0 } }
+];
 
 class PostagemDao {
-  constructor(parameter) {
+  colecao() {
+    return obterBanco().collection(Postagem.colecao);
   }
+
   async insere(dados) {
-    return Postagem.create(dados);
+    const postagem = new Postagem(dados);
+    const resultado = await this.colecao().insertOne(postagem);
+    postagem._id = resultado.insertedId;
+    return postagem;
   }
 
   async consulta(filtro = {}) {
-    return Postagem.find(filtro);
+    return this.colecao().find(filtro).toArray();
   }
 
   async consultaComAutor(filtro = {}) {
-    return Postagem.find(filtro)
-      .populate('usuario', 'nome email')
-      .sort({ createdAt: -1 });
+    return this.colecao()
+      .aggregate([{ $match: filtro }, { $sort: { createdAt: -1 } }, ...JUNTAR_AUTOR])
+      .toArray();
   }
 
   async consultaPorId(id) {
-    return Postagem.findById(id).populate('usuario', 'nome email');
+    const [postagem] = await this.colecao()
+      .aggregate([{ $match: { _id: new ObjectId(id) } }, ...JUNTAR_AUTOR])
+      .toArray();
+    return postagem || null;
   }
 
   async atualiza(filtro, dados) {
-    return Postagem.findOneAndUpdate(filtro, dados, {
-      new: true,
-      runValidators: true
-    });
+    return this.colecao().findOneAndUpdate(
+      filtro,
+      { $set: { ...dados, updatedAt: new Date() } },
+      { returnDocument: 'after' }
+    );
   }
 
   async deleta(filtro) {
-    return Postagem.findOneAndDelete(filtro);
+    return this.colecao().findOneAndDelete(filtro);
   }
 
   async deletaPorUsuario(usuarioId) {
-    return Postagem.deleteMany({ usuario: usuarioId });
+    return this.colecao().deleteMany({ usuario: usuarioId });
   }
 }
 

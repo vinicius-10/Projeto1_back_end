@@ -1,24 +1,13 @@
-const mongoose = require('mongoose');
+class Usuario {
+  static colecao = 'usuarios';
 
-const usuarioSchema = new mongoose.Schema({
-  nome: {
-    type: String,
-    required: true,
-    trim: true
-  },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true
-  },
-  senha: {
-    type: String,
-    required: true
+  constructor({ nome, email, senha }) {
+    this.nome = nome;
+    this.email = email;
+    this.senha = senha;
+    this.createdAt = new Date();
+    this.updatedAt = this.createdAt;
   }
-}, {
-  timestamps: true
-});
+}
 
-module.exports = mongoose.model('Usuario', usuarioSchema);
+module.exports = Usuario;
