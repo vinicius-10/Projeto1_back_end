@@ -9,6 +9,9 @@ services:
       - /usr/src/app/node_modules
     env_file:
       - .env
+    environment:
+      # Fuso horário local: sem isso o container usa UTC e os logs saem 3h adiantados.
+      - TZ=America/Sao_Paulo
 #    depends_on:
 #       - db
 

@@ -8,6 +8,7 @@
 <body>
   <main>
     <h1>Cadastro de usuário</h1>
+    <p><a href="/visualizarPostagens">Voltar para postagens</a></p>
 
     <form id="formCadastro" action="/usuario/cadastrar" method="post">
       <div>
@@ -34,6 +35,7 @@
     </form>
 
     <p id="mensagem" role="status" aria-live="polite"></p>
+    <p>Já tem conta? <a href="/login">Entrar</a></p>
   </main>
 
   <script>
@@ -84,8 +86,11 @@
           return;
         }
 
-        mensagem.textContent = `Usuário ${resultado.usuario.nome} cadastrado com sucesso.`;
+        mensagem.textContent = `Usuário ${resultado.usuario.nome} cadastrado com sucesso. Redirecionando para o login...`;
         form.reset();
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 1500);
       } catch (erro) {
         mensagem.textContent = 'Não foi possível conectar ao servidor.';
       }

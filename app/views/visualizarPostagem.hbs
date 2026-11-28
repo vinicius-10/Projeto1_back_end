@@ -205,8 +205,9 @@
           return;
         }
 
-        mensagem.textContent = 'Postagem atualizada com sucesso.';
+        // carregarPostagem() limpa a mensagem, então o aviso de sucesso vem depois.
         await carregarPostagem();
+        mensagem.textContent = 'Postagem atualizada com sucesso.';
       } catch (erro) {
         mensagem.textContent = 'Não foi possível conectar ao servidor.';
       }
