@@ -3,6 +3,7 @@ const UsuarioDao = require('../dao/UsuarioDao');
 const PostagemDao = require('../dao/PostagemDao');
 const ComentarioDao = require('../dao/ComentarioDao');
 const logger = require('../utils/logger');
+const { gerarHash, compararSenha } = require('../utils/senha');
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,6 +31,9 @@ class UsuarioController {
     this.detalhar = this.detalhar.bind(this);
     this.editar = this.editar.bind(this);
     this.excluir = this.excluir.bind(this);
+    this.login = this.login.bind(this);
+    this.logout = this.logout.bind(this);
+    this.sessao = this.sessao.bind(this);
   }
 
   async cadastrar(req, res) {
@@ -83,7 +87,11 @@ class UsuarioController {
     }
 
     try {
-      const usuario = await this.usuarioDao.insere({ nome, email, senha });
+      const usuario = await this.usuarioDao.insere({
+        nome,
+        email,
+        senha: await gerarHash(senha)
+      });
 
       return res.status(201).json({
         usuario: {
@@ -183,6 +191,16 @@ class UsuarioController {
     }
 
     if (!logger.registrarValidacao(
+      id === req.session.usuario.id,
+      'Usuário autenticado edita a própria conta',
+      'Editar usuário'
+    )) {
+      return res.status(403).json({
+        mensagem: 'Você só pode editar a sua própria conta.'
+      });
+    }
+
+    if (!logger.registrarValidacao(
       nome !== undefined || email !== undefined || senha !== undefined,
       'Ao menos um campo (nome, email ou senha) informado',
       'Editar usuário'
@@ -241,10 +259,13 @@ class UsuarioController {
         });
       }
 
-      dados.senha = senha;
     }
 
     try {
+      if (senha !== undefined) {
+        dados.senha = await gerarHash(senha);
+      }
+
       const usuario = await this.usuarioDao.atualiza({ _id: id }, dados);
 
       if (!usuario) {
@@ -252,6 +273,10 @@ class UsuarioController {
           mensagem: 'Usuário não encontrado.'
         });
       }
+
+      // Mantém nome/email da sessão iguais aos do banco.
+      req.session.usuario.nome = usuario.nome;
+      req.session.usuario.email = usuario.email;
 
       return res.status(200).json({
         usuario: formatarUsuario(usuario)
@@ -295,6 +320,16 @@ class UsuarioController {
       });
     }
 
+    if (!logger.registrarValidacao(
+      id === req.session.usuario.id,
+      'Usuário autenticado exclui a própria conta',
+      'Excluir usuário'
+    )) {
+      return res.status(403).json({
+        mensagem: 'Você só pode excluir a sua própria conta.'
+      });
+    }
+
     try {
       const usuario = await this.usuarioDao.deleta({ _id: id });
 
@@ -311,8 +346,16 @@ class UsuarioController {
       await this.postagemDao.deletaPorUsuario(usuario._id);
       await this.comentarioDao.deletaPorUsuario(usuario._id);
 
-      return res.status(200).json({
-        mensagem: 'Usuário excluído com sucesso.'
+      // A conta não existe mais: encerra a sessão.
+      req.session.destroy((erroSessao) => {
+        if (erroSessao) {
+          logger.registrarErro(erroSessao, 'Excluir usuário');
+        }
+
+        res.clearCookie('connect.sid');
+        return res.status(200).json({
+          mensagem: 'Usuário excluído com sucesso.'
+        });
       });
     } catch (err) {
       logger.registrarErro(err, 'Excluir usuário');
@@ -320,6 +363,101 @@ class UsuarioController {
         mensagem: 'Erro ao excluir usuário.'
       });
     }
+  }
+
+  async login(req, res) {
+    const { email, senha } = req.body || {};
+
+    if (!logger.registrarValidacao(
+      typeof email === 'string' &&
+        Boolean(email.trim()) &&
+        typeof senha === 'string' &&
+        Boolean(senha.trim()),
+      'Email e senha informados',
+      'Login'
+    )) {
+      return res.status(400).json({
+        mensagem: 'Informe email e senha.'
+      });
+    }
+
+    if (!logger.registrarValidacao(
+      EMAIL_PATTERN.test(email.trim()),
+      'Formato do email válido',
+      'Login'
+    )) {
+      return res.status(400).json({
+        mensagem: 'Informe um email válido.'
+      });
+    }
+
+    try {
+      const usuario = await this.usuarioDao.consultaPorEmail(
+        email.trim().toLowerCase()
+      );
+      const senhaCorreta = usuario
+        ? await compararSenha(senha, usuario.senha)
+        : false;
+
+      // Mesma mensagem para email inexistente e senha errada.
+      if (!logger.registrarValidacao(
+        senhaCorreta,
+        'Credenciais de login corretas',
+        'Login'
+      )) {
+        return res.status(401).json({
+          mensagem: 'Email ou senha incorretos.'
+        });
+      }
+
+      // Gera um novo ID de sessão ao autenticar.
+      await new Promise((resolve, reject) => {
+        req.session.regenerate((err) => (err ? reject(err) : resolve()));
+      });
+
+      req.session.usuario = {
+        id: String(usuario._id),
+        nome: usuario.nome,
+        email: usuario.email
+      };
+
+      return res.status(200).json({
+        usuario: req.session.usuario
+      });
+    } catch (err) {
+      logger.registrarErro(err, 'Login');
+      return res.status(500).json({
+        mensagem: 'Erro ao realizar login.'
+      });
+    }
+  }
+
+  logout(req, res) {
+    req.session.destroy((err) => {
+      if (err) {
+        logger.registrarErro(err, 'Logout');
+        return res.status(500).json({
+          mensagem: 'Erro ao encerrar a sessão.'
+        });
+      }
+
+      res.clearCookie('connect.sid');
+      return res.status(200).json({
+        mensagem: 'Sessão encerrada com sucesso.'
+      });
+    });
+  }
+
+  sessao(req, res) {
+    if (!req.session.usuario) {
+      return res.status(401).json({
+        mensagem: 'Nenhum usuário autenticado.'
+      });
+    }
+
+    return res.status(200).json({
+      usuario: req.session.usuario
+    });
   }
 }
 

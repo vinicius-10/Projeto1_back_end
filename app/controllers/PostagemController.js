@@ -1,23 +1,33 @@
 const PostagemDao = require('../dao/PostagemDao');
 const ComentarioDao = require('../dao/ComentarioDao');
-const UsuarioDao = require('../dao/UsuarioDao');
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function escaparRegex(texto) {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function formatarAutor(usuario) {
+  return usuario
+    ? {
+        id: usuario._id,
+        nome: usuario.nome,
+        email: usuario.email
+      }
+    : null;
+}
+
+// postagem.usuario vem populado (consultaPorId faz populate).
+function ehAutor(postagem, req) {
+  return String(postagem.usuario?._id) === req.session.usuario.id;
+}
+
 class PostagemController {
   constructor(
     postagemDao = new PostagemDao(),
-    usuarioDao = new UsuarioDao(),
     comentarioDao = new ComentarioDao()
   ) {
     this.postagemDao = postagemDao;
-    this.usuarioDao = usuarioDao;
     this.comentarioDao = comentarioDao;
     this.cadastrar = this.cadastrar.bind(this);
     this.listar = this.listar.bind(this);
@@ -55,12 +65,7 @@ class PostagemController {
           id: postagem._id,
           titulo: postagem.titulo,
           conteudo: postagem.conteudo,
-          usuario: postagem.usuario
-            ? {
-                nome: postagem.usuario.nome,
-                email: postagem.usuario.email
-              }
-            : null,
+          usuario: formatarAutor(postagem.usuario),
           createdAt: postagem.createdAt
         }))
       });
@@ -99,12 +104,7 @@ class PostagemController {
           id: postagem._id,
           titulo: postagem.titulo,
           conteudo: postagem.conteudo,
-          usuario: postagem.usuario
-            ? {
-                nome: postagem.usuario.nome,
-                email: postagem.usuario.email
-              }
-            : null,
+          usuario: formatarAutor(postagem.usuario),
           createdAt: postagem.createdAt
         }
       });
@@ -144,6 +144,24 @@ class PostagemController {
     }
 
     try {
+      const existente = await this.postagemDao.consultaPorId(id);
+
+      if (!existente) {
+        return res.status(404).json({
+          mensagem: 'Postagem não encontrada.'
+        });
+      }
+
+      if (!logger.registrarValidacao(
+        ehAutor(existente, req),
+        'Usuário autenticado é o autor da postagem',
+        'Editar postagem'
+      )) {
+        return res.status(403).json({
+          mensagem: 'Você só pode editar suas próprias postagens.'
+        });
+      }
+
       const postagem = await this.postagemDao.atualiza(
         { _id: id },
         { titulo: titulo.trim(), conteudo: conteudo.trim() }
@@ -197,6 +215,24 @@ class PostagemController {
     }
 
     try {
+      const existente = await this.postagemDao.consultaPorId(id);
+
+      if (!existente) {
+        return res.status(404).json({
+          mensagem: 'Postagem não encontrada.'
+        });
+      }
+
+      if (!logger.registrarValidacao(
+        ehAutor(existente, req),
+        'Usuário autenticado é o autor da postagem',
+        'Excluir postagem'
+      )) {
+        return res.status(403).json({
+          mensagem: 'Você só pode excluir suas próprias postagens.'
+        });
+      }
+
       const postagem = await this.postagemDao.deleta({ _id: id });
 
       if (!postagem) {
@@ -219,48 +255,27 @@ class PostagemController {
   }
 
   async cadastrar(req, res) {
-    const { titulo, conteudo, email } = req.body || {};
+    const { titulo, conteudo } = req.body || {};
 
     if (!logger.registrarValidacao(
       typeof titulo === 'string' &&
         Boolean(titulo.trim()) &&
         typeof conteudo === 'string' &&
-        Boolean(conteudo.trim()) &&
-        typeof email === 'string' &&
-        Boolean(email.trim()),
-      'Título, conteúdo e email informados',
+        Boolean(conteudo.trim()),
+      'Título e conteúdo informados',
       'Criar postagem'
     )) {
       return res.status(400).json({
-        mensagem: 'Informe título, conteúdo e o email do usuário.'
-      });
-    }
-
-    const emailNormalizado = email.trim().toLowerCase();
-
-    if (!logger.registrarValidacao(
-      EMAIL_PATTERN.test(emailNormalizado),
-      'Formato do email válido',
-      'Criar postagem'
-    )) {
-      return res.status(400).json({
-        mensagem: 'Informe um email válido.'
+        mensagem: 'Informe o título e o conteúdo da postagem.'
       });
     }
 
     try {
-      const usuarios = await this.usuarioDao.consulta({ email: emailNormalizado });
-
-      if (usuarios.length === 0) {
-        return res.status(404).json({
-          mensagem: 'O usuário informado não foi encontrado.'
-        });
-      }
-
+      // O autor é sempre o usuário da sessão.
       const postagem = await this.postagemDao.insere({
         titulo: titulo.trim(),
         conteudo: conteudo.trim(),
-        usuario: usuarios[0]._id
+        usuario: req.session.usuario.id
       });
 
       return res.status(201).json({
@@ -268,7 +283,7 @@ class PostagemController {
           id: postagem._id,
           titulo: postagem.titulo,
           conteudo: postagem.conteudo,
-          usuario: emailNormalizado,
+          usuario: req.session.usuario,
           createdAt: postagem.createdAt
         }
       });

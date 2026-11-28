@@ -1,20 +1,15 @@
 const mongoose = require('mongoose');
 const ComentarioDao = require('../dao/ComentarioDao');
 const PostagemDao = require('../dao/PostagemDao');
-const UsuarioDao = require('../dao/UsuarioDao');
 const logger = require('../utils/logger');
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 class ComentarioController {
   constructor(
     comentarioDao = new ComentarioDao(),
-    postagemDao = new PostagemDao(),
-    usuarioDao = new UsuarioDao()
+    postagemDao = new PostagemDao()
   ) {
     this.comentarioDao = comentarioDao;
     this.postagemDao = postagemDao;
-    this.usuarioDao = usuarioDao;
     this.listarPorPostagem = this.listarPorPostagem.bind(this);
     this.cadastrar = this.cadastrar.bind(this);
     this.editar = this.editar.bind(this);
@@ -53,6 +48,7 @@ class ComentarioController {
           conteudo: comentario.conteudo,
           usuario: comentario.usuario
             ? {
+                id: comentario.usuario._id,
                 nome: comentario.usuario.nome,
                 email: comentario.usuario.email
               }
@@ -70,7 +66,7 @@ class ComentarioController {
 
   async cadastrar(req, res) {
     const { id } = req.params;
-    const { conteudo, email } = req.body || {};
+    const { conteudo } = req.body || {};
 
     if (!logger.registrarValidacao(
       mongoose.isValidObjectId(id),
@@ -83,27 +79,12 @@ class ComentarioController {
     }
 
     if (!logger.registrarValidacao(
-      typeof conteudo === 'string' &&
-        Boolean(conteudo.trim()) &&
-        typeof email === 'string' &&
-        Boolean(email.trim()),
-      'Conteúdo e email informados',
+      typeof conteudo === 'string' && Boolean(conteudo.trim()),
+      'Conteúdo do comentário informado',
       'Criar comentário'
     )) {
       return res.status(400).json({
-        mensagem: 'Informe o comentário e o email do usuário.'
-      });
-    }
-
-    const emailNormalizado = email.trim().toLowerCase();
-
-    if (!logger.registrarValidacao(
-      EMAIL_PATTERN.test(emailNormalizado),
-      'Formato do email válido',
-      'Criar comentário'
-    )) {
-      return res.status(400).json({
-        mensagem: 'Informe um email válido.'
+        mensagem: 'Informe o comentário.'
       });
     }
 
@@ -116,25 +97,18 @@ class ComentarioController {
         });
       }
 
-      const usuarios = await this.usuarioDao.consulta({ email: emailNormalizado });
-
-      if (usuarios.length === 0) {
-        return res.status(404).json({
-          mensagem: 'O usuário informado não foi encontrado.'
-        });
-      }
-
+      // O autor é sempre o usuário da sessão.
       const comentario = await this.comentarioDao.insere({
         conteudo: conteudo.trim(),
         postagem: postagem._id,
-        usuario: usuarios[0]._id
+        usuario: req.session.usuario.id
       });
 
       return res.status(201).json({
         comentario: {
           id: comentario._id,
           conteudo: comentario.conteudo,
-          email: emailNormalizado,
+          usuario: req.session.usuario,
           postagem: postagem._id,
           createdAt: comentario.createdAt
         }
@@ -184,6 +158,27 @@ class ComentarioController {
     }
 
     try {
+      const [existente] = await this.comentarioDao.consulta({
+        _id: comentarioId,
+        postagem: id
+      });
+
+      if (!existente) {
+        return res.status(404).json({
+          mensagem: 'Comentário não encontrado nesta postagem.'
+        });
+      }
+
+      if (!logger.registrarValidacao(
+        String(existente.usuario) === req.session.usuario.id,
+        'Usuário autenticado é o autor do comentário',
+        'Editar comentário'
+      )) {
+        return res.status(403).json({
+          mensagem: 'Você só pode editar seus próprios comentários.'
+        });
+      }
+
       const comentario = await this.comentarioDao.atualiza(
         { _id: comentarioId, postagem: id },
         { conteudo: conteudo.trim() }
@@ -237,6 +232,27 @@ class ComentarioController {
     }
 
     try {
+      const [existente] = await this.comentarioDao.consulta({
+        _id: comentarioId,
+        postagem: id
+      });
+
+      if (!existente) {
+        return res.status(404).json({
+          mensagem: 'Comentário não encontrado nesta postagem.'
+        });
+      }
+
+      if (!logger.registrarValidacao(
+        String(existente.usuario) === req.session.usuario.id,
+        'Usuário autenticado é o autor do comentário',
+        'Excluir comentário'
+      )) {
+        return res.status(403).json({
+          mensagem: 'Você só pode excluir seus próprios comentários.'
+        });
+      }
+
       const comentario = await this.comentarioDao.deleta({
         _id: comentarioId,
         postagem: id

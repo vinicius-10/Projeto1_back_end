@@ -2,6 +2,10 @@ const express = require('express');
 const ComentarioController = require('./controllers/ComentarioController');
 const PostagemController = require('./controllers/PostagemController');
 const UsuarioController = require('./controllers/UsuarioController');
+const {
+  verificarAutenticacao,
+  verificarAutenticacaoPagina
+} = require('./middlewares/autenticacao');
 
 const router = express.Router();
 const comentarioController = new ComentarioController();
@@ -17,7 +21,7 @@ router.get('/login', (req, res) => {
   res.render('login');
 });
 
-router.get('/criarPostagem', (req, res) => {
+router.get('/criarPostagem', verificarAutenticacaoPagina, (req, res) => {
   res.render('criarPostagem');
 });
 
@@ -33,25 +37,34 @@ router.get('/visualizarPostagem/:id', (req, res) => {
 router.post('/usuario/cadastrar', usuarioController.cadastrar);
 router.get('/usuario/listar', usuarioController.listar);
 router.get('/usuario/detalhar/:id', usuarioController.detalhar);
-router.patch('/usuario/editar/:id', usuarioController.editar);
-router.delete('/usuario/excluir/:id', usuarioController.excluir);
+router.patch('/usuario/editar/:id', verificarAutenticacao, usuarioController.editar);
+router.delete('/usuario/excluir/:id', verificarAutenticacao, usuarioController.excluir);
+router.post('/usuario/login', usuarioController.login);
+router.post('/usuario/logout', usuarioController.logout);
+router.get('/usuario/sessao', usuarioController.sessao);
 
 // Postagem
-router.post('/postagem/cadastrar', postagemController.cadastrar);
+router.post('/postagem/cadastrar', verificarAutenticacao, postagemController.cadastrar);
 router.get('/postagem/listar', postagemController.listar);
 router.get('/postagem/detalhar/:id', postagemController.detalhar);
-router.patch('/postagem/editar/:id', postagemController.editar);
-router.delete('/postagem/excluir/:id', postagemController.excluir);
+router.patch('/postagem/editar/:id', verificarAutenticacao, postagemController.editar);
+router.delete('/postagem/excluir/:id', verificarAutenticacao, postagemController.excluir);
 
 // Comentário (sempre dentro de uma postagem; :id é o ID da postagem)
-router.post('/postagem/:id/comentario/cadastrar', comentarioController.cadastrar);
+router.post(
+  '/postagem/:id/comentario/cadastrar',
+  verificarAutenticacao,
+  comentarioController.cadastrar
+);
 router.get('/postagem/:id/comentario/listar', comentarioController.listarPorPostagem);
 router.patch(
   '/postagem/:id/comentario/editar/:comentarioId',
+  verificarAutenticacao,
   comentarioController.editar
 );
 router.delete(
   '/postagem/:id/comentario/excluir/:comentarioId',
+  verificarAutenticacao,
   comentarioController.excluir
 );
 

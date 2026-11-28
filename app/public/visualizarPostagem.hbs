@@ -29,14 +29,11 @@
     </section>
     <section aria-labelledby="tituloNovoComentario">
       <h2 id="tituloNovoComentario">Adicionar comentário</h2>
-      <form id="formComentario">
+      <p id="avisoLogin"><a href="/login">Entre</a> para comentar.</p>
+      <form id="formComentario" hidden>
         <div>
           <label for="conteudoComentario">Comentário</label>
           <textarea id="conteudoComentario" name="conteudo" required></textarea>
-        </div>
-        <div>
-          <label for="emailComentario">E-mail do usuário</label>
-          <input id="emailComentario" name="email" type="email" required>
         </div>
         <button type="submit">Enviar comentário</button>
       </form>
@@ -58,6 +55,27 @@
     const formComentario = document.getElementById('formComentario');
     const mensagemComentario = document.getElementById('mensagemComentario');
     const postagemId = window.location.pathname.split('/').pop();
+    let usuarioLogado = null;
+
+    function ehAutor(usuario) {
+      return Boolean(usuarioLogado && usuario && usuario.id === usuarioLogado.id);
+    }
+
+    async function carregarSessao() {
+      try {
+        const resposta = await fetch('/usuario/sessao');
+
+        if (resposta.ok) {
+          const resultado = await resposta.json();
+          usuarioLogado = resultado.usuario;
+        }
+      } catch (erro) {
+        usuarioLogado = null;
+      }
+
+      formComentario.hidden = !usuarioLogado;
+      document.getElementById('avisoLogin').hidden = Boolean(usuarioLogado);
+    }
 
     function adicionarTexto(elemento, destino, texto) {
       const novoElemento = document.createElement(elemento);
@@ -74,6 +92,10 @@
       tituloPostagem.value = postagem.titulo;
       conteudoPostagem.value = postagem.conteudo;
       definirModoEdicaoPostagem(false);
+      // Só o autor vê os botões de editar/excluir a postagem.
+      const podeAlterar = ehAutor(postagem.usuario);
+      botaoEditarPostagem.hidden = !podeAlterar;
+      botaoExcluirPostagem.hidden = !podeAlterar;
       const autor = postagem.usuario?.nome || 'Usuário desconhecido';
       autorPostagem.textContent = `Por ${autor} · ${formatarData(postagem.createdAt)}`;
     }
@@ -145,7 +167,11 @@
         botaoExcluir.addEventListener('click', () => excluirComentario(comentario.id));
 
         botoes.append(botaoEditar, botaoExcluir, botaoSalvar, botaoCancelar);
-        item.append(botoes);
+
+        // Só o autor do comentário pode editar/excluir.
+        if (ehAutor(comentario.usuario)) {
+          item.append(botoes);
+        }
         listaComentarios.append(item);
       }
     }
@@ -283,15 +309,9 @@
       mensagemComentario.textContent = '';
 
       const conteudo = document.getElementById('conteudoComentario').value.trim();
-      const email = document.getElementById('emailComentario').value.trim();
 
-      if (!conteudo || !email) {
-        mensagemComentario.textContent = 'Preencha o comentário e o e-mail do usuário.';
-        return;
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        mensagemComentario.textContent = 'Informe um e-mail válido.';
+      if (!conteudo) {
+        mensagemComentario.textContent = 'Preencha o comentário.';
         return;
       }
 
@@ -301,7 +321,7 @@
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ conteudo, email })
+          body: JSON.stringify({ conteudo })
         });
         const resultado = await resposta.json();
 
@@ -344,7 +364,7 @@
       }
     }
 
-    carregarPostagem();
+    carregarSessao().then(carregarPostagem);
   </script>
 </body>
 </html>

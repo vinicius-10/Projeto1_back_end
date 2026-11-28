@@ -10,7 +10,7 @@
     <h1>Postagens do microblog</h1>
     <p><a href="/criarPostagem">Criar uma postagem</a></p>
     <p><a href="/cadastroUsuario">Criar usuario</a></p>
-    <p><a href="/login">Entrar</a></p>
+    <p id="areaUsuario"><a href="/login">Entrar</a></p>
     <form id="formBusca">
       <label for="termoBusca">Buscar postagem</label>
       <input id="termoBusca" name="q" type="search">
@@ -95,6 +95,32 @@
       carregarPostagens();
     });
 
+    async function carregarSessao() {
+      const areaUsuario = document.getElementById('areaUsuario');
+
+      try {
+        const resposta = await fetch('/usuario/sessao');
+
+        if (!resposta.ok) {
+          return;
+        }
+
+        const resultado = await resposta.json();
+        const botaoSair = document.createElement('button');
+        botaoSair.type = 'button';
+        botaoSair.textContent = 'Sair';
+        botaoSair.addEventListener('click', async () => {
+          await fetch('/usuario/logout', { method: 'POST' });
+          window.location.reload();
+        });
+
+        areaUsuario.replaceChildren(`Olá, ${resultado.usuario.nome} `, botaoSair);
+      } catch (erro) {
+        // Sem sessão: mantém o link "Entrar".
+      }
+    }
+
+    carregarSessao();
     carregarPostagens();
   </script>
 </body>

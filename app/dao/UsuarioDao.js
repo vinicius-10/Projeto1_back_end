@@ -15,6 +15,10 @@ class UsuarioDao {
     return Usuario.findById(id);
   }
 
+  async consultaPorEmail(email) {
+    return Usuario.findOne({ email });
+  }
+
   async atualiza(filtro, dados) {
     return Usuario.findOneAndUpdate(filtro, dados, {
       new: true,
