@@ -1,7 +1,11 @@
 const express = require('express');
 const path = require('node:path');
 const session = require('express-session');
-const routes = require('./routes');
+const paginaRoutes = require('./routes/paginaRoutes');
+const authRoutes = require('./routes/authRoutes');
+const usuarioRoutes = require('./routes/usuarioRoutes');
+const postagemRoutes = require('./routes/postagemRoutes');
+const comentarioRoutes = require('./routes/comentarioRoutes');
 
 const app = express();
 
@@ -22,6 +26,10 @@ app.use(session({
   }
 }));
 
-app.use(routes);
+app.use('/', paginaRoutes);
+app.use('/usuario', authRoutes);
+app.use('/usuario', usuarioRoutes);
+app.use('/postagem', postagemRoutes);
+app.use('/postagem/:id/comentario', comentarioRoutes);
 
 module.exports = app;
